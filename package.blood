@@ -1,0 +1,8 @@
+Package {
+ name: "ember-ridge"
+ src: "."
+ entry: "ridge.root"
+ caps: []
+ test_caps: []
+ ffi: Ffi { symbols: ["ridge_*"] }
+}

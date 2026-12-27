@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.blend binary
+*.gz binary
+*.mp3 binary
+*.png binary
+*.wasm binary
+*.webp binary
+/index.html linguist-generated=true -diff
+/game.wasm linguist-generated=true
+/models.gz linguist-generated=true

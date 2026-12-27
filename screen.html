@@ -1,0 +1,79 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Ember Ridge • Artillery</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131e;color:#ffeccc;font: bold 15px monospace;display:grid;place-items:center;min-height:100vh}
+main{width:min(960px,98vw)}header,footer,section,div{display:flex;align-items:center;gap:10px}header,section,footer{justify-content:space-between;flex-wrap:wrap}
+h1{font:900 clamp(20px,4vw,36px) sans-serif;letter-spacing:-1px;margin:12px 0}b{color:#ff885d}canvas{width:100%;display:block;border-radius:12px 12px 0 0}
+button,select{background:#292e40;color:inherit;font:inherit;border:1px solid #474b5c;border-radius:7px;padding:10px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#454b60}section{background:#1d2030;padding:16px;border-radius:0 0 12px 12px}output{min-width:45px;text-align:center}
+#fire{background:#ffb257;color:#251a23;padding:12px 32px}footer{font-size:12px;color:#acaec0;padding:15px 0}button:disabled{opacity:.5}
+
+#armory{border-radius:0;padding:10px 16px;border-bottom:1px solid #373948}
+#armory button{flex:1;min-width:0;padding:8px 2px;font-size:13px}
+#armory button[aria-pressed=true]{border-color:var(--team);color:var(--team)}
+small{display:block;margin-top:5px;font-weight:400}
+#xp{font-size:13px;grid-row:span 2;text-align:center}
+#armory{display:grid;grid-template-columns:110px repeat(4,1fr);gap:6px}
+@media(max-width:650px){#armory{grid-template-columns:repeat(2,1fr)}#xp{grid-column:span 2;grid-row:auto}}
+
+body{display:block;background:#111422}
+main{width:100%;margin:auto}
+header,footer{padding:6px 16px}
+h1{font-size:24px;margin:0}
+#field{background:#121322;justify-content:center;min-height:0;min-width:0}
+#field canvas{max-height:100%;object-fit:contain;border-radius:0}
+#armory button{position:relative;overflow:hidden}
+#armory button[aria-pressed=true]{background:#293644;box-shadow:inset 3px 0 var(--team)}
+#armory button:disabled{opacity:.68}
+#armory button canvas{width:62px;height:34px;object-fit:contain;float:left}
+@media(min-width:1000px) and (min-height:660px){
+ main{height:100dvh;display:grid;grid-template-columns:1fr clamp(192px,15vw,280px);grid-template-rows:auto minmax(0,1fr) auto auto}
+ header,footer,section:last-of-type{grid-column:span 2}
+ #armory{display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(8,1fr);padding:10px;gap:6px}
+ #xp{grid-row:auto;padding:6px;color:var(--team)}
+ #armory button{width:100%;height:100%;padding:0 6px;text-align:left;font-size:clamp(12px,.84vw,16px)}
+ #armory button canvas{width:32%;margin-right:6px}
+ #field canvas{height:100%}
+}
+@media(max-width:999px),(max-height:659px){
+ #armory button canvas{display:none}
+ header,section,#armory,footer{padding:5px}
+ button,select{padding:6px}
+}
+@media(orientation:landscape) and (max-height:659px){
+ main{display:grid;height:100dvh;grid-template-rows:auto 1fr auto auto}
+ #field canvas{height:100%}
+ footer,small,h1,#xp{display:none}
+ #armory{grid-template-columns:repeat(8,1fr)}
+ #armory button{font-size:11px}
+ body{font-size:11px}
+ section,div{gap:3px}
+ #fire{padding:6px 12px}
+ output{min-width:26px}
+}
+header div{flex-wrap:wrap;gap:5px}
+#zoom{min-width:60px}
+@media(max-width:850px){header button,header select{font-size:11px;padding:4px}}
+#direction button[aria-pressed=true]{background:#ffb257;color:#161626}
+#direction{gap:3px}
+#field canvas{cursor:crosshair}
+dialog{background:#1d2030;color:#ffeccc;border:1px solid #474b5c;border-radius:12px;width:min(440px,90vw)}
+dialog::backdrop{background:#080b17cc}
+dialog div{flex-wrap:wrap;justify-content:space-between}
+#rows{line-height:1.75}
+#message{font-weight:400;line-height:1.5}
+#clearScores{color:#ff9979}
+@media(max-width:1100px){section:last-of-type{font-size:12px;padding:6px;gap:4px}#fire{padding:8px}}
+</style>
+<dialog id=panel>
+<div><strong id=title></strong><button id=closeScores>Close</button></div>
+<pre id=rows></pre>
+<p id=message role=status></p>
+<div><button id=storeScores>Save scores</button><button id=restoreScores>Restore</button><button id=clearScores>Reset scores</button></div>
+</dialog>
+<main><header><h1>EMBER <b>RIDGE</b></h1><div><button id=view disabled>Loading 2.5D</button><button id=out aria-label="Zoom out">−</button><button id=zoom title="Reset zoom">100%</button><button id=in aria-label="Zoom in">+</button><button id=sound>Sound on</button><select id=mode aria-label="Player count (starts a new map)"><option>Solo vs CPU</option><option selected>2 players</option><option>3 players</option><option>4 players</option><option>5 players</option><option>6 players</option></select><button id=full>⛶ Fullscreen</button><button id=scores>Scores</button><button id=reset>New map</button></div></header>
+<div id=field><canvas width=2880 height=1560></canvas></div>
+<section id=armory><span id=xp></span></section>
+<section><span id=status></span><div id=direction><button id=aimLeft title="Aim left (Q)">← Left</button><button id=aimRight title="Aim right (E)">Right →</button></div><div>ANGLE <button data-a="-1">−</button><output id=angle></output><button data-a="1">+</button></div>
+<div>POWER <button data-p="-1">−</button><output id=power></output><button data-p="1">+</button></div><button id=fire>FIRE ↗</button></section>
+<footer><span>A/D Move · +/− Zoom · Q/E Aim · 1–8 Weapons · ↑ ↓ Elevation &nbsp; ← → Power &nbsp; Space Fire &nbsp; R Restart</span><span>+10 XP per shot · +15 hit · +25 win · −1 XP per 5 HP lost to enemies</span></footer></main>

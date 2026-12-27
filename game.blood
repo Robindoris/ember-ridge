@@ -1,0 +1,372 @@
+namespace ridge;
+
+@export("ridge_ground")
+pub fn ridge_ground(x: f64, seed: f64) -> f64 {
+    365.0 + 43.0 * std.f64.sin(x * 0.013 + seed) + 18.0 * std.f64.sin(x * 0.031 - seed)
+}
+pub fn root() -> i32 { 0 }
+
+// Columns 0..959 store surface heights. Each tank has HP, elevation, power.
+pub const LEFT: u64 = 993
+pub const COUNT: u64 = 992
+pub const DIR: u64 = 986
+pub const TURN: u64 = 966
+pub const WIND: u64 = 967
+pub const X: u64 = 968
+pub const Y: u64 = 969
+pub const VX: u64 = 970
+pub const VY: u64 = 971
+pub const PHASE: u64 = 972
+pub const ROUND: u64 = 973
+
+// XP and equipped weapon persist across rounds for each seat.
+pub const XP: u64 = 974
+pub const KIT: u64 = 980
+
+@export("ridge_cost")
+pub fn ridge_cost(id: i32) -> f64 { weapon_cost(id) }
+
+fn weapon_cost(id: i32) -> f64 {
+    if id == 0 { 0.0 } else if id == 1 { 20.0 } else if id == 2 { 55.0 } else if id == 3 { 100.0 }
+    else if id == 4 { 140.0 } else if id == 5 { 190.0 } else if id == 6 { 250.0 } else { 320.0 }
+}
+
+@export("ridge_equip")
+pub fn ridge_equip(mut s: [f64], id: i32) {
+    let player = s[TURN].to_u64()
+    if s[PHASE] == 0.0 && id >= 0 && id <= 7 && s[XP+player] >= ridge_cost(id) {
+        s[KIT+player] = id.to_f64()
+    }
+}
+
+// Tread axle height and screen-space tangent. Facing never changes the contact patch.
+pub const AXLE: u64 = 960
+pub const GRADE: u64 = 1139
+pub const POS: u64 = 1011
+pub const FUEL: u64 = 1017
+
+@export("ridge_move")
+pub fn ridge_move(mut s: [f64], direction: i32) {
+    if s[PHASE] != 0.0 || s[FUEL] < 1.0 { return }
+    if direction != 1 && direction != -1 { return }
+    let seat = s[TURN].to_u64()
+    let x = s[POS+seat] + direction.to_f64()
+    if x < 23.0 || x > 936.0 { return }
+    for j: u64 in 0..s[COUNT].to_u64() {
+        let d = x - s[POS+j]
+        if j != seat && s[LEFT+j*3] > 0.0 && d*d < 2116.0 { return }
+    }
+    s[POS+seat] = x
+    support(mut s, seat)
+    s[FUEL] = s[FUEL] - 1.0
+}
+
+fn position(s: [f64], i: u64) -> u64 {
+    s[POS+(i-LEFT)/3].to_u64()
+}
+
+// A rigid tread is a 34-unit line with rounded shoes at either end.
+// Average a range of front/rear pairs, then lower the whole footprint to first contact.
+fn support(mut s: [f64], seat: u64) {
+    let p = s[POS+seat].to_u64()
+    let grade = 0.0
+    for d: u64 in 10..19 {
+        grade = grade + (s[p+d] - s[p-d]) / (2.0 * d.to_f64())
+    }
+    grade = clamp(grade / 9.0, -1.0, 1.0)
+    let factor = std.f64.sqrt(1.0 + grade * grade)
+    let half = 17.0 / factor
+    let axle = 600.0
+    for k: u64 in 0..45 {
+        let dx = k.to_f64() - 22.0
+        let cx = clamp(dx + 4.5 * grade / factor, -half, half)
+        let offset = dx - cx
+        let inside = 20.25 - offset * offset
+        if inside >= 0.0 {
+            let contact = s[p-22+k] - grade * cx - std.f64.sqrt(inside)
+            if contact < axle { axle = contact }
+        }
+    }
+    s[AXLE+seat] = axle
+    s[GRADE+seat] = grade
+}
+
+// The turret pivot and hit center rotate around the same axle as the mesh.
+fn lift(s: [f64], seat: u64, height: f64) -> f64 {
+    let m = s[GRADE+seat]
+    height / std.f64.sqrt(1.0 + m*m)
+}
+
+// Loose soil falls away at crater rims. Never add material back into a crater.
+fn settle(mut s: [f64], initial: bool) {
+    for k: u64 in 1..960 {
+        if s[k] < s[k-1] - 1.0 { s[k] = s[k-1] - 1.0 }
+    }
+    for k: u64 in 1..960 {
+        let i: u64 = 959 - k
+        if s[i] < s[i+1] - 1.0 { s[i] = s[i+1] - 1.0 }
+    }
+    // Round ridge crests. After a blast only erode corners around the impact,
+    // keeping distant terrain and previous crater floors intact.
+    let smooth: [f64; 960] = [0.0; 960]
+    for k: u64 in 0..960 {
+        let v = s[k]
+        let delta = k.to_f64() - s[X]
+        if initial || delta * delta < 32400.0 {
+            let sum = 0.0
+            for n: u64 in 0..37 {
+                let col = clamp(k.to_f64() + n.to_f64() - 18.0, 0.0, 959.0)
+                sum = sum + s[col.to_u64()]
+            }
+            let blend = if initial { 1.0 } else { clamp((180.0-std.f64.sqrt(delta*delta))/90.0, 0.0, 1.0) }
+            if initial || sum / 37.0 > v { v = v + blend * (sum / 37.0 - v) }
+        }
+        smooth[k] = v
+    }
+    for k: u64 in 0..960 { s[k] = smooth[k] }
+    for seat: u64 in 0..s[COUNT].to_u64() { support(mut s, seat) }
+}
+
+@export("ridge_flip")
+pub fn ridge_flip(mut s: [f64]) {
+    let i = DIR + s[TURN].to_u64()
+    if s[PHASE] == 0.0 { s[i] = -s[i] }
+}
+
+@export("ridge_start")
+pub fn ridge_start(mut s: [f64], seed: f64, players: i32) {
+    for j: u64 in 0..6 { s[LOST+j] = 0.0 }
+    for k: u64 in HITS..1139 { s[k] = 0.0 }
+    s[COUNT] = clamp(players.to_f64(), 2.0, 6.0)
+    for k: u64 in 0..960 {
+        s[k] = ridge_ground(k.to_f64(), seed)
+    }
+    for j: u64 in 0..s[COUNT].to_u64() {
+        let i = LEFT + j * 3
+        s[POS+j] = (106 + j * 747 / (s[COUNT].to_u64() - 1)).to_f64()
+        let p = position(s, i)
+        // Blend the landing pad into the hills instead of cutting vertical steps.
+        for k: u64 in (p - 72)..(p + 73) {
+            let d = k.to_f64() - p.to_f64()
+            let t = clamp((std.f64.sqrt(d*d) - 37.0) / 35.0, 0.0, 1.0)
+            s[k] = s[p] + (s[k]-s[p]) * t*t*(3.0-2.0*t)
+        }
+        s[i] = 100.0
+        s[i + 1] = 45.0
+        s[i + 2] = 80.0 / std.f64.sqrt(s[COUNT] - 1.0)
+        s[DIR+j] = if p < 480 { 1.0 } else { -1.0 }
+    }
+    settle(mut s, true)
+    s[TURN] = 0.0
+    s[FUEL] = 90.0
+    s[PHASE] = 0.0
+    s[ROUND] = seed
+    s[WIND] = 35.0 * std.f64.sin(seed)
+}
+
+fn clamp(v: f64, lo: f64, hi: f64) -> f64 {
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+// Five slots of x, y, vx, vy and status (1 flying, 2 impact, 3 missed).
+pub const FAN: u64 = 1018
+pub const LOST: u64 = 1043
+// Per rocket and seat, preserve actual loss and blast offset before excavation.
+pub const HITS: u64 = 1049
+
+@export("ridge_input")
+pub fn ridge_input(mut s: [f64], angle: f64, power: f64, fire: i32) {
+    if s[PHASE] != 0.0 { return }
+    let i = LEFT + 3 * s[TURN].to_u64()
+    s[i+1] = clamp(s[i+1] + angle, 5.0, 89.0)
+    s[i+2] = clamp(s[i+2] + power, 10.0, 100.0)
+    if fire == 0 { return }
+    let a = s[i+1] * 0.01745329252
+    let dx = s[DIR+s[TURN].to_u64()] * std.f64.cos(a)
+    let dy = -std.f64.sin(a)
+    let p = position(s, i)
+    let seat = s[TURN].to_u64()
+    let up = lift(s, seat, 9.5)
+    s[X] = p.to_f64() + up * s[GRADE+seat] + dx * 29.0
+    s[Y] = s[AXLE+seat] - up + dy * 29.0
+    s[VX] = dx * s[i+2] * 5.0
+    s[VY] = dy * s[i+2] * 5.0
+    s[PHASE] = 1.0
+    for j: u64 in 0..6 { s[LOST+j] = 0.0 }
+    for k: u64 in HITS..1139 { s[k] = 0.0 }
+    if s[KIT+s[TURN].to_u64()] == 1.0 {
+        for j: u64 in 0..5 {
+            let slot = FAN + j * 5
+            let offset = j.to_f64() - 2.0
+            let angle2 = a + offset * 0.083
+            let speed = s[i+2] * 5.0 * (1.0 - offset * 0.039)
+            s[slot] = s[X]
+            s[slot+1] = s[Y]
+            s[slot+2] = s[DIR+s[TURN].to_u64()] * std.f64.cos(angle2) * speed
+            s[slot+3] = -std.f64.sin(angle2) * speed
+            s[slot+4] = 1.0
+        }
+    }
+}
+
+fn distance(s: [f64], i: u64) -> f64 {
+    let p = position(s, i)
+    let seat = (i-LEFT)/3
+    let up = lift(s, seat, 4.5)
+    let dx = s[X] - p.to_f64() - s[GRADE+seat]*up
+    let dy = s[Y] - s[AXLE+seat] + up
+    std.f64.sqrt(dx * dx + dy * dy)
+}
+
+@export("ridge_tick")
+pub fn ridge_tick(mut s: [f64]) {
+    if s[PHASE] == 2.0 {
+        let seat = s[TURN].to_u64()
+        s[XP+seat] = s[XP+seat] + 10.0
+        let count = s[COUNT].to_u64()
+        let alive: u64 = 0
+        for offset: u64 in 0..count {
+            let next = (seat + offset + 1) % count
+            if s[LEFT+3*next] > 0.0 {
+                if alive == 0 { s[TURN] = next.to_f64() }
+                alive = alive + 1
+            }
+        }
+        if alive <= 1 {
+            if alive == 1 {
+                let winner = s[TURN].to_u64()
+                s[XP+winner] = s[XP+winner] + 25.0
+            }
+            s[PHASE] = 3.0
+            return
+        }
+        s[ROUND] = s[ROUND] + 1.73
+        s[WIND] = 35.0 * std.f64.sin(s[ROUND])
+        s[FUEL] = 90.0
+        s[PHASE] = 0.0
+
+        return
+    }
+    if s[PHASE] != 1.0 { return }
+    if s[KIT+s[TURN].to_u64()] != 1.0 {
+        projectile(mut s, 0)
+        return
+    }
+    let flying = false
+    let focus = FAN + 10
+    for j: u64 in 0..5 {
+        let slot = FAN + j * 5
+        if s[slot+4] != 1.0 { continue }
+        for k: u64 in 0..4 { s[X+k] = s[slot+k] }
+        s[PHASE] = 1.0
+        projectile(mut s, j)
+        for k: u64 in 0..4 { s[slot+k] = s[X+k] }
+        if s[PHASE] == 2.0 {
+            s[slot+4] = if s[X] < 0.0 || s[X] >= 960.0 { 3.0 } else { 2.0 }
+        } else {
+            if !flying || j == 2 { focus = slot }
+            flying = true
+        }
+    }
+    for k: u64 in 0..4 { s[X+k] = s[focus+k] }
+    s[PHASE] = if flying { 1.0 } else { 2.0 }
+}
+
+fn projectile(mut s: [f64], rocket: u64) {
+    // Fixed 240 Hz integration.
+    s[X] = s[X] + s[VX] / 240.0
+    s[Y] = s[Y] + s[VY] / 240.0
+    let seat = s[TURN].to_u64()
+    let weapon = s[KIT+seat]
+    if weapon != 2.0 { s[VX] = s[VX] + s[WIND] / 240.0 }
+    let gravity = if weapon == 6.0 { 125.0 } else { 200.0 }
+    s[VY] = s[VY] + gravity / 240.0
+    if s[X] < 0.0 || s[X] >= 960.0 {
+        s[PHASE] = 2.0
+        return
+    }
+    let impact = s[Y] >= s[s[X].to_u64()]
+    for j: u64 in 0..s[COUNT].to_u64() {
+        let i = LEFT + j * 3
+        if s[i] > 0.0 && distance(s, i) <= 16.0 { impact = true }
+    }
+    if !impact { return }
+    let heal = 0.0
+    for j: u64 in 0..s[COUNT].to_u64() {
+        let i = LEFT + j * 3
+        if s[i] <= 0.0 { continue }
+        let d = distance(s, i)
+        let damage = if weapon == 1.0 {
+            clamp((59.0 - d) * 0.65, 0.0, 24.0)
+        } else if weapon == 3.0 {
+            clamp(130.0 - d * 2.0, 0.0, 95.0)
+        } else if weapon == 4.0 {
+            clamp(75.0 - d, 0.0, 50.0)
+        } else if weapon == 5.0 {
+            let dx = s[X] - position(s, i).to_f64()
+            clamp(48.0 - std.f64.sqrt(dx * dx) * 0.24, 0.0, 40.0)
+        } else if weapon == 6.0 {
+            clamp(110.0 - d, 0.0, 75.0)
+        } else if weapon == 7.0 {
+            clamp(112.0 - d * 0.7, 0.0, 85.0)
+        } else { clamp(85.0 - d, 0.0, 65.0) }
+        if damage > 0.0 {
+            let at = HITS + (rocket * 6 + j) * 3
+            let p = position(s, i)
+            s[at] = clamp(damage, 0.0, s[i])
+            let up = lift(s, j, 4.5)
+            s[at+1] = s[X] - p.to_f64() - s[GRADE+j]*up
+            s[at+2] = s[Y] - s[AXLE+j] + up
+        }
+        if j != seat && damage > 0.0 {
+            // Charge for actual HP lost, including partial five-point bands.
+            let lost = clamp(damage, 0.0, s[i])
+            let before = s[LOST+j]
+            let penalty = std.f64.ceil((before + lost) / 5.0) - std.f64.ceil(before / 5.0)
+            s[LOST+j] = before + lost
+            s[XP+j] = clamp(s[XP+j] - penalty, 0.0, s[XP+j])
+            if s[XP+j] < weapon_cost(s[KIT+j].to_i32()) {
+                s[KIT+j] = 0.0
+            }
+            if before == 0.0 { s[XP+seat] = s[XP+seat] + 15.0 }
+            if weapon == 4.0 { heal = heal + lost * 0.5 }
+        }
+        s[i] = clamp(s[i] - damage, 0.0, 100.0)
+    }
+    let shooter = LEFT + seat * 3
+    s[shooter] = clamp(s[shooter] + heal, 0.0, 100.0)
+    for k: u64 in 0..960 {
+        let dx = k.to_f64() - s[X]
+        let radius = if weapon == 1.0 { 24.0 } else if weapon == 3.0 { 55.0 } else if weapon == 7.0 { 95.0 } else if weapon == 5.0 { 18.0 } else { 42.0 }
+        let d = radius * radius - dx * dx
+        if d > 0.0 {
+            s[k] = clamp(s[Y] + std.f64.sqrt(d), s[k], 494.0)
+        }
+    }
+    settle(mut s, false)
+    s[PHASE] = 2.0
+}
+
+// Try high and low arcs on a copy of the battlefield.
+@export("ridge_bot")
+pub fn ridge_bot(mut s: [f64], mut trial: [f64], error: f64) {
+    let best = 10000.0
+    let angle = 45.0
+    let power = 80.0
+    for a: u64 in 0..10 {
+        for p: u64 in 0..26 {
+            for k: u64 in 0..1145 { trial[k] = s[k] }
+            let elevation = 22.0 + a.to_f64() * 5.0
+            let strength = 50.0 + p.to_f64() * 2.0
+            ridge_input(mut trial, elevation - s[997], strength - s[998], 1)
+            while trial[PHASE] == 1.0 { ridge_tick(mut trial) }
+            let score = distance(trial, LEFT)
+            if score < best {
+                best = score
+                angle = elevation
+                power = strength
+            }
+        }
+    }
+    ridge_input(mut s, angle - s[997], power + error - s[998], 0)
+}

@@ -1,0 +1,55 @@
+# Local credentials and private working files
+.env
+.env.*
+!.env.example
+.envrc
+.private/
+.secrets/
+secrets/
+.aws/
+.ssh/
+.netrc
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+credentials*.json
+service-account*.json
+
+# Sound continuation data and raw recording takes
+*.dat
+*.latents
+*.wav
+
+# Blender backups, simulation caches and intermediate renders
+*.blend[0-9]*
+*.blend@
+blendcache_*/
+renders/
+/atlas.png
+/blast.png
+/fx[0-9][0-9].png
+/mesa.png
+/rock.png
+/rockets.png
+/*-preview.png
+
+# Tool caches and local settings
+.cache/
+.blood/
+__pycache__/
+*.py[cod]
+node_modules/
+.venv/
+.vscode/
+.idea/
+.DS_Store
+*.log
+*.tmp
+*.swp
+
+# Editable Blender projects may embed workstation paths. Rebuild with the
+# checked-in Python scripts. The browser uses the portable WebP and mesh data.
+*.blend
