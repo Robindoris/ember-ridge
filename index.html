@@ -106,7 +106,7 @@ dialog div{flex-wrap:wrap;justify-content:space-between}
 <section id=armory><aside><span id=xp></span><progress id=rankMeter max=1></progress><span id=supply></span><progress id=meter max=100></progress></aside></section>
 <section><span id=status></span><div id=direction><button id=aimLeft title="Aim left (Q)">← Left</button><button id=aimRight title="Aim right (E)">Right →</button></div><div>ANGLE <button data-a="-1">−</button><output id=angle></output><button data-a="1">+</button></div>
 <div>POWER <button data-p="-1">−</button><output id=power></output><button data-p="1">+</button></div><button id=fire>FIRE ↗</button></section>
-<footer><span>A/D Move · +/− Zoom · Q/E Aim · 1–9 Z X C Weapons · ↑ ↓ Elevation &nbsp; ← → Power &nbsp; Space Fire &nbsp; R Restart</span><span>+10 XP per shot · +15 hit · +5 direct · +20 KO · +25 win · −1 XP per 5 HP lost to enemies</span></footer></main>
+<footer><span>A/D Move · +/− Zoom · Q/E Aim · 1–9 Z X C Weapons · ↑ ↓ Elevation &nbsp; ← → Power &nbsp; Space Fire &nbsp; R Restart</span><span>0 XP on miss · +15 hit · +5 direct · +20 KO · +25 win · −1 XP per 3 HP lost to enemies</span></footer></main>
 <script>/*! Tone.js 15.1.22
 MIT License
 
@@ -976,7 +976,7 @@ function combatTick(){
 }
 function resolveShot(){
  const {j:actor,events}=shot
- const earned=seats().map(i=>i===actor?10:0)
+ const earned=seats().map(()=>0)
  const self=seats().map(()=>0),enemy=self.slice(),hits=new Set(),kills=new Set()
  profile(actor).shots++
  for(const {owner,j,lost,direct,kill} of events){
@@ -1000,7 +1000,7 @@ function resolveShot(){
  losses=[]
  for(const i of seats()){
   const p=profile(i),old=rankOf(p.xp)
-  losses[i]=Math.min(p.xp,Math.ceil(self[i]/10)+Math.ceil(enemy[i]/5))
+  losses[i]=Math.min(p.xp,Math.ceil(self[i]/10)+Math.ceil(enemy[i]/3))
   p.xp=Math.max(0,p.xp-losses[i])
   const oldAmmo=p.ammo.slice()
   const packs=gain(p,earned[i])

@@ -186,7 +186,7 @@ function combatTick(){
 }
 function resolveShot(){
  const {j:actor,events}=shot
- const earned=seats().map(i=>i===actor?10:0)
+ const earned=seats().map(()=>0)
  const self=seats().map(()=>0),enemy=self.slice(),hits=new Set(),kills=new Set()
  profile(actor).shots++
  for(const {owner,j,lost,direct,kill} of events){
@@ -210,7 +210,7 @@ function resolveShot(){
  losses=[]
  for(const i of seats()){
   const p=profile(i),old=rankOf(p.xp)
-  losses[i]=Math.min(p.xp,Math.ceil(self[i]/10)+Math.ceil(enemy[i]/5))
+  losses[i]=Math.min(p.xp,Math.ceil(self[i]/10)+Math.ceil(enemy[i]/3))
   p.xp=Math.max(0,p.xp-losses[i])
   const oldAmmo=p.ammo.slice()
   const packs=gain(p,earned[i])

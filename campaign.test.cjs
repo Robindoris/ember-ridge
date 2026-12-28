@@ -58,7 +58,8 @@ vm.runInNewContext([
   if(id!==1)assert.ok(hp(1)<100,'hit '+id)
   const before=tank.lifetime
   resolveShot()
-  assert.ok(tank.lifetime>=before+10)
+  if(hp(1)<100)assert.ok(tank.lifetime>=before+15)
+  else assert.equal(tank.lifetime,before)
   assert.ok([0,3].includes(s[972]))
  }
  // A full damage-to-demotion cycle must preserve ammo and award positive XP once.
@@ -72,12 +73,33 @@ vm.runInNewContext([
  launch()
  s[968]=pos(1);s[969]=s[961]-6;s[971]=1
  combatTick();resolveShot()
- assert.equal(victim.xp,312)
+ assert.equal(victim.xp,303)
  assert.equal(victim.kit,5)
  assert.equal(victim.ammo[7],2)
- assert.equal(attacker.lifetime,earned+30)
- gain(victim,13)
+ assert.equal(attacker.lifetime,earned+20)
+ gain(victim,22)
  assert.equal(victim.ammo[7],2)
+ restart()
+ // A clean miss at the supply boundary counts for accuracy only.
+ attacker.lifetime=999
+ const xp=attacker.xp,rounds=attacker.ammo.slice(),shots=attacker.shots
+ launch()
+ s[968]=-5
+ combatTick();resolveShot()
+ assert.equal(attacker.shots,shots+1)
+ assert.equal(attacker.xp,xp)
+ assert.equal(attacker.lifetime,999)
+ assert.deepEqual(attacker.ammo,rounds)
+ // Round once per target across the volley and award one hit bonus.
+ restart();launch()
+ const victimBefore=victim.xp,career=victim.lifetime
+ damageAt(0,1,1)
+ damageAt(0,1,2)
+ s[972]=2
+ resolveShot()
+ assert.equal(victim.xp,victimBefore-1)
+ assert.equal(victim.lifetime,career)
+ assert.equal(attacker.lifetime,1014)
  restart()
  const crate=crates.find(q=>q.owner===0)
  s[1011]=crate.x

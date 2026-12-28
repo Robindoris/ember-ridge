@@ -19,7 +19,7 @@ Local multiplayer is the default. After each shot, pass the keyboard and
 press Space or Ready to start the next turn. Replay rotates the starting seat. Changing the player count starts a new map. Eliminated players are skipped until one tank remains.
 Open **Crew & scores** to edit callsigns (12 characters), change hulls and team colors, or swap two local profiles using the first dropdown. Profile changes save locally. Swaps and ammo rule changes start a new map. Solo has separate careers for the player and CPU.
 
-Earn 10 XP for a completed shot, 15 per enemy damaged per turn, 5 for a direct enemy hit once per volley, 20 per enemy eliminated and 25 for winning. Burning ground credits its owner. Accuracy counts shots that damaged an enemy during the volley. Rank XP pays damage penalties. Lifetime XP counts only positive awards.
+Firing alone earns no XP. Earn 15 XP per enemy damaged per turn, 5 for a direct enemy hit once per volley, 20 per enemy eliminated and 25 for winning. Burning ground credits its owner. Accuracy counts shots that damaged an enemy during the volley. Rank XP pays damage penalties. Lifetime XP counts only positive awards.
 
 | Key | Rank | Weapon | XP | First grant / refill / cap | Effect |
 |---|---|---|---:|---|---|
@@ -89,8 +89,8 @@ The forge.py script runs strata.py to build the sandstone material.
 
 ## XP loss
 
-An enemy hit costs 1 XP per 5 HP actually removed, rounded up. For example,
-65 damage costs 13 XP, but finishing a tank with 6 HP costs only 2 XP.
+An enemy hit costs 1 XP per 3 HP actually removed, rounded up. For example,
+65 damage costs 22 XP, but finishing a tank with 6 HP costs only 2 XP.
 Each splash target pays separately. Self-damage costs 1 XP per 10 HP, rounded up. Misses have no penalty.
 XP cannot fall below zero. Dropping below a weapon's threshold locks it
 again. If equipped, the highest unlocked weapon with ammo replaces it. The scoreboard shows the
@@ -113,8 +113,8 @@ A new map or R leaves scores alone.
 
 Unlock Scatter at 20 XP and press 2. Five rockets fly at different angles
 and speeds, with separate terrain and tank collisions. The turn ends after
-all five have landed or left the battlefield. The 10 XP shot reward is
-paid once. Each enemy hit grants 15 XP once, and damage penalties use the
+all five have landed or left the battlefield. Each enemy hit grants 15 XP once,
+and damage penalties use the
 total HP removed from each target during the volley.
 
 Rockets.blend holds eight projectile models. The game uses rockets.webp
