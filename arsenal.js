@@ -101,6 +101,7 @@ function fieldFX(){
     c.beginPath();c.moveTo(22*k,-29);c.lineTo(10*k,0);c.strokeStyle='#fff';c.stroke()
    }
   }else{
+   if(!d.landed){sound.cue('supply',x);d.landed=true}
    sprite(c,14,0,8,Math.max(0,40*(1.6-t)))
    c.save();c.translate(-13,-9);c.rotate(-Math.min(1,(t-1)*5))
    box(0,-3,26,3,'#ceddec');c.restore()

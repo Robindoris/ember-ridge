@@ -55,6 +55,8 @@ node campaign.test.cjs
 
 The tests use the checked-in `game.wasm` and Node's built-in modules. They cover battles, weapon damage, turn order, XP, driving and terrain contact. No `npm install` step is needed.
 
+The optional browser audio test, `node sound.test.cjs`, requires `playwright-core` and Chromium. Set `CHROMIUM` if the executable is outside `/usr/bin/chromium`. It runs against the packaged game with networking disabled.
+
 To package JS and artwork changes with the checked-in module, run `sh build.sh --reuse-wasm`. To rebuild from source on Linux, put [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang and `wasm-ld` on PATH. The build uses GNU `base64`. Run from the repository root.
 
 ```sh
@@ -71,6 +73,7 @@ node campaign.test.cjs
 | Additional models and firing effects | [arsenal.py](arsenal.py), [arsenal.js](arsenal.js) |
 | Input and interface | [display.js](display.js), [screen.html](screen.html) |
 | Model rendering and suspension | [renderer.js](renderer.js), [chassis.js](chassis.js) |
+| Game audio and mixer | [sound.js](sound.js), [Tone.js license](vendor/tone/LICENSE.md) |
 | Impacts and tank damage | [effects.js](effects.js), [damage.js](damage.js) |
 
 The build rewrites `game.wasm` and `index.html`. Commit updated outputs with source changes. The game includes portable meshes and textures. The Blender scripts generate the editable projects locally. See the [art build steps](docs/guide.md#hd-artwork-and-fullscreen) for the commands.

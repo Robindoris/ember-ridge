@@ -8,7 +8,6 @@ function clearFlight(){
 }
 function trackFlight(id){
  const spread=id===1
- let sounded=false
  for(let j=0;j<(spread?5:1);j++){
   const k=spread?1018+j*5:968
   const p=plumes[j],state=spread?s[k+4]:s[972]
@@ -19,11 +18,7 @@ function trackFlight(id){
    bursts.push({x:s[k],y:s[k+1],id,j,start:now})
    recordDamage(j,s[k],s[k+1],id)
    terrainDirty=true
-   if(!sounded){
-    impact.playbackRate=[1,1.35,1.2,.77,1.1,.84,1.25,.68,.85,1.6,1.3,.52][id]
-    play(impact)
-    sounded=true
-   }
+   sound.hit(id,s[k])
   }
  }
 }

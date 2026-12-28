@@ -30,6 +30,7 @@ function collect(j){
   const p=profile(j)
   for(let i=1;i<=rankOf(p.xp);i++)p.ammo[i]=Math.min(caps[i],p.ammo[i]+(q.salvage?1:refill[i]))
   if(q.rare)p.rare++
+  sound.cue('pickup',q.x)
   notice(p.name+(q.rare?' • Rare splash round':q.salvage?' • Salvage +1':' • Ammo cache'),colors[j])
   save()
   return false
@@ -47,8 +48,7 @@ function launch(){
  clearFlight()
  losses=[]
  bombs=[];bolts=[]
- cannon.playbackRate=[1,1.4,1.6,.64,1.1,.78,1.25,.7,.88,1.75,1.32,.52][id]
- play(cannon)
+ sound.fire(id,pos(j),shot.rare)
  save()
 }
 function damageAt(owner,j,amount,direct=false,burn=false){
@@ -102,6 +102,7 @@ function extras(x,y){
   if(q.owner!==shot.j){
    for(let i=1;i<=rankOf(p.xp);i++)p.ammo[i]=Math.min(caps[i],p.ammo[i]+1)
    if(q.rare)p.rare++
+   sound.cue('pickup',q.x)
    notice(p.name+' • Supply stolen',colors[shot.j])
   }
   return false
@@ -126,13 +127,14 @@ function blastStep(){
 }
 function combatTick(){
  const {id,j}=shot
+ const firstEvent=shot.events.length
  shot.ticks++
  // Release one Scatter tube every 33 ms. A close hit must not end the volley early.
  if(id===1&&shot.ticks<=32&&shot.ticks%8===0){
   s[1022+5*(shot.ticks/8)]=1
-  play(cannon)
  }
  if(id===10&&!bombs.length&&s[971]>=0){
+  sound.cue('split',s[968])
   bombs=Array.from({length:6},(_,n)=>[s[968],s[969],s[970]*.78+(n-2.5)*39,8+n*8,1])
  }
  for(const q of crates)q.surface=s[q.x]
@@ -146,7 +148,7 @@ function combatTick(){
     bursts.push({x:b[0],y:b[1],id,j:n,start:now})
     recordDamage(0,b[0],b[1],id)
     extras(b[0],b[1])
-    play(impact);terrainDirty=true
+    sound.hit(id,b[0]);terrainDirty=true
    }
   }
   s.set(bombs.find(b=>b[4]===1)||bombs[2],968)
@@ -175,6 +177,11 @@ function combatTick(){
    f.left--
   }
   fires=fires.filter(f=>f.left)
+ }
+ for(let k=firstEvent;k<shot.events.length;k++){
+  const event=shot.events[k]
+  if(event.kill)sound.cue('kill',pos(event.j))
+  else if(event.direct)sound.cue('direct',pos(event.j))
  }
 }
 function resolveShot(){
@@ -209,6 +216,7 @@ function resolveShot(){
   const packs=gain(p,earned[i])
   const rank=rankOf(p.xp)
   const lostWeapon=p.kit>rank?p.kit:old
+  if(rank!==old)sound.cue(rank<old?'rankDown':'rankUp')
   if(rank<old)notice(p.name+' • RANK DOWN − '+weapons[lostWeapon]+' • '+(costs[lostWeapon]-p.xp)+' XP to recover','#ff977d')
   if(rank>old)notice(p.name+' • '+ranks[rank]+' • '+weapons[rank],colors[i])
   if(Math.floor((p.lifetime-earned[i])/1000)<Math.floor(p.lifetime/1000))notice(p.name+' • Armor '+Math.floor(p.lifetime/1000),colors[i])
@@ -216,9 +224,11 @@ function resolveShot(){
    const rounds=p.ammo.reduce((sum,n,k)=>sum+n-oldAmmo[k],0)
    deliveries.push({i,start:now,packs,rounds})
   }
+  if(i===actor&&p.kit&&!available(p,p.kit))sound.cue('empty')
   syncPlayer(i)
  }
  if(!s[972])stockField()
+ else if(s[972]===3)sound.cue(hp(s[966])?'win':'draw')
  save()
  dirty=true
 }

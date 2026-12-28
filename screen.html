@@ -93,6 +93,8 @@ dialog div{flex-wrap:wrap;justify-content:space-between}
 </style>
 <dialog id=panel>
 <div><strong id=title></strong><button id=closeScores>Close</button></div>
+<div><label>Battle sounds <input type=range id=battleVolume min=0 max=100 value=80></label>
+<label>Interface cues <input type=range id=cueVolume min=0 max=100 value=75></label></div>
 <p>Ammo <select id=rules><option>Progression</option><option>Limited</option><option>Unlimited</option></select></p>
 <p>Progression resupplies every 100 earned XP. Limited uses pickups only. Unlimited skips ammo costs. Rank locks always apply.</p>
 <div id=rows></div>

@@ -8,8 +8,9 @@ vm.runInNewContext([
  ui.slice(0,ui.indexOf('const $=')),
  ui.slice(ui.indexOf('const colors='),ui.indexOf('const buttons=')),
  campaign.slice(0,campaign.indexOf('const panel=')),combat,
- `let terrainDirty=false,dirty=false,losses=[],bursts=[],cannon={},impact={}
- const clearFlight=()=>{bursts=[]},play=()=>{},recordDamage=()=>{}
+ `let terrainDirty=false,dirty=false,losses=[],bursts=[]
+ const sound={cue(){},fire(){},hit(){}}
+ const clearFlight=()=>{bursts=[]},recordDamage=()=>{}
  function trackFlight(id){
   const n=id===1?5:1
   for(let j=0;j<n;j++){

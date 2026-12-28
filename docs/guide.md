@@ -80,7 +80,11 @@ Zoom with the mouse wheel, + and − keys or header buttons. Press 0 or click
 the percentage to restore the full map. At higher magnification the camera
 follows the tank and its projectile. The Sound button mutes all effects.
 
-The forge.py script runs strata.py to build the sandstone material. The build embeds engine.mp3, cannon.mp3 and impact.mp3.
+Press a key or click to enable browser audio. **Crew & scores** has separate sliders for battle sounds and interface cues. The Sound button mutes both. These settings persist in the browser independently of player profiles and score resets.
+
+The offline build embeds [Tone.js](https://tonejs.github.io/) 15.1.22, engine.mp3, cannon.mp3 and impact.mp3. The mixer combines those recordings with synthesized effects, stereo positioning, a short echo and a limiter. The engine responds to slope and the flight whistle follows the projectile. Volleys use overlapping voices. The sound code uses its own random sequence so effects never alter aim or terrain.
+
+The forge.py script runs strata.py to build the sandstone material.
 
 
 ## XP loss

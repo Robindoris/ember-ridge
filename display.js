@@ -27,21 +27,7 @@ function sprite(ctx,id,x,y,size){
 }
 let losses=[]
 let dirty=true,terrainDirty=true,controlsKey
-let zoom=1, muted=false, drive=0, step=0
-engine.loop=true
-engine.volume=.22
-cannon.volume=.55
-impact.volume=.6
-function play(clip){
- if(muted)return
- clip.currentTime=0
- clip.play().catch(()=>{})
-}
-$('sound').onclick=()=>{
- muted=!muted
- for(const clip of [engine,cannon,impact])clip.muted=muted
- $('sound').textContent=muted?'Sound off':'Sound on'
-}
+let zoom=1, drive=0, step=0
 function magnify(change){
  zoom=change===0?1:Math.max(1,Math.min(3,zoom+change*.25))
  $('zoom').textContent=Math.round(zoom*100)+'%'
@@ -57,7 +43,7 @@ c.canvas.addEventListener('wheel',ev=>{
  magnify(-Math.sign(ev.deltaY))
 },{passive:false})
 function stopDrive(){
- drive=0;step=0;engine.pause()
+ drive=0;step=0;sound.stopMotor()
 }
 function move(){
  const j=s[966],before=s[1017],grade=s[1139+j]
@@ -70,7 +56,7 @@ function move(){
    const x=s[1011+j]-drive*14
    dust.push({x,y:s[x],v:-drive,start:now})
   }
-  if(engine.paused)play(engine)
+  sound.drive(pos(j))
  }
 }
 window.addEventListener('blur',stopDrive)
@@ -111,6 +97,7 @@ const buttons=weapons.map((name,j)=>{
  return b
 })
 function restart(){
+ sound.reset()
  botRequest++
  terrainDirty=true
  seats().forEach(syncPlayer)
@@ -132,11 +119,14 @@ function restart(){
 $('reset').onclick=restart
 function input(a=0,p=0,f=0){
  if(s[972]===3 && f)return restart()
- if(handoff){if(f)handoff=false;return}
- if(!bot()){if(f)launch();else e.ridge_input(...args,a,p,0)}
+ if(handoff){if(f){handoff=false;sound.cue('ready')}return}
+ if(!bot()&&!s[972]){
+  if(f)launch()
+  else{e.ridge_input(...args,a,p,0);sound.cue('aim')}
+ }
 }
 function aim(direction){
- if(!handoff&&!bot()&&!s[972]&&direction!==s[986+s[966]])e.ridge_flip(...args)
+ if(!handoff&&!bot()&&!s[972]&&direction!==s[986+s[966]]){e.ridge_flip(...args);sound.cue('aim')}
 }
 $('aimLeft').onclick=()=>aim(-1)
 $('aimRight').onclick=()=>aim(1)
@@ -399,6 +389,7 @@ function frame(time){
    }
   }
  }
+ sound.update()
  const frameKey=[dirty,use3D,zoom,c.canvas.clientWidth,handoff,s[966],s[972],s[1017],s[980+s[966]],s[986+s[966]],s[994+3*s[966]],s[995+3*s[966]]].join()
  if(alerts.length||deliveries.length||fires.length||dust.length||dirty||lastFrameKey!==frameKey||s[972]===1||s[972]===2||reactions.length||
     hulls.some((h,j)=>h.mark&&s[993+3*j]<=65)){

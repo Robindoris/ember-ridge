@@ -73,6 +73,7 @@ function syncPlayer(j){
 function equip(id){
  const j=s[966],p=profile(j)
  if(s[972]||handoff||p.xp<costs[id]||!available(p,id))return
+ if(!bot()&&p.kit!==id)sound.cue('equip')
  p.kit=id
  syncPlayer(j)
  save()
