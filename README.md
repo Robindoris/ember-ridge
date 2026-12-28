@@ -35,14 +35,14 @@ Choose **Solo vs CPU** or a player count. Watch the wind arrow, set elevation an
 | Aim left or right | Q / E or click the battlefield |
 | Adjust elevation | ↑ / ↓ |
 | Adjust power | ← / → |
-| Choose a weapon | 1–8 |
+| Choose a weapon | 1–9, Z, X, C |
 | Fire or accept a handoff | Space |
 | Zoom / reset zoom | Mouse wheel or + / −, then 0 |
 | Start a new map and keep scores | R |
 
 ![Scatter firing five rockets at different angles from a hillside](docs/screenshots/scatter.png)
 
-Scatter unlocks at 20 XP. Each rocket follows its own path. Earn 10 XP for a shot, 15 per enemy hit and 25 for a win. Taking enemy damage costs 1 XP per 5 HP lost, rounded up. The **Scores** menu saves and restores checkpoints in the current browser.
+Open **Crew & scores** to rename players, select hulls and team colors, swap local seats, manage checkpoints or choose ammo rules. Rank XP unlocks weapons and can drop when you take damage. Every 100 lifetime XP delivers supplies in Progression mode. The basic Shell is always available. See the [ammo and rank tables](docs/guide.md#local-multiplayer-and-progression).
 
 ## Source and tests
 
@@ -50,20 +50,26 @@ Scatter unlocks at 20 XP. Each rocket follows its own path. Earn 10 XP for a sho
 git clone --depth 1 https://github.com/Robindoris/ember-ridge.git
 cd ember-ridge
 node test.cjs
+node campaign.test.cjs
 ```
 
 The tests use the checked-in `game.wasm` and Node's built-in modules. They cover battles, weapon damage, turn order, XP, driving and terrain contact. No `npm install` step is needed.
 
-To rebuild from source on Linux, put [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang and `wasm-ld` on PATH. The build uses GNU `base64`. Run from the repository root.
+To package JS and artwork changes with the checked-in module, run `sh build.sh --reuse-wasm`. To rebuild from source on Linux, put [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang and `wasm-ld` on PATH. The build uses GNU `base64`. Run from the repository root.
 
 ```sh
 sh build.sh && node test.cjs
+node campaign.test.cjs
 ```
 
 | Change | Edit |
 | --- | --- |
-| Physics, weapons, CPU or scoring | [game.blood](game.blood) |
-| Input, interface or local saves | [display.js](display.js), [screen.html](screen.html) |
+| Trajectory, terrain, original weapons, CPU aiming | [game.blood](game.blood) |
+| Background bot search | [aiming.js](aiming.js) |
+| Profiles, progression and ammunition | [campaign.js](campaign.js) |
+| Volley resolution, pickups and advanced weapons | [combat.js](combat.js) |
+| Additional models and firing effects | [arsenal.py](arsenal.py), [arsenal.js](arsenal.js) |
+| Input and interface | [display.js](display.js), [screen.html](screen.html) |
 | Model rendering and suspension | [renderer.js](renderer.js), [chassis.js](chassis.js) |
 | Impacts and tank damage | [effects.js](effects.js), [damage.js](damage.js) |
 

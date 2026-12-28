@@ -22,3 +22,7 @@ The Blender source is editable. The build scripts regenerate from Python, so sav
 [Unity's WheelCollider notes](https://docs.unity3d.com/jp/current/ScriptReference/WheelCollider.html) describe sampling ground beneath a wheel and allowing suspension travel. [Godot Raycast Vehicles](https://github.com/lucasw/godot_raycast_vehicles) demonstrates distributing contacts across tracks. Ember Ridge uses its existing height map directly. Blood estimates grade from nine pairs of samples and checks 45 columns against the tread's straight lower run and rounded ends. The simulation solves a resting pose, with bounded visual suspension travel in chassis.js. It does not simulate a separate rigid body for each track link.
 
 The mesh exporter packs local hub centers as vertex attributes for spinning wheels. The visual mesh follows Blood's grade independently of gun direction. The generated editable assets are EmberRidge.blend and Rockets.blend. The 2D fallback also uses the refreshed Blender renders.
+
+## Advanced arsenal
+
+Run `blender -b --factory-startup --python-exit-code 1 -P arsenal.py` from the project directory. This writes the local editable Arsenal.blend inspection scene and portable arsenal.gz. The generator shares the triangle packing code in export3d.py. Meshes 24–27 are launchers, 28–31 are rounds and 32 is the case. Each model is exported at the origin before arranging the inspection scene. Runtime animation is driven by the shot clock in combat.js and arsenal.js. Run `sh build.sh --reuse-wasm` to embed the new pack in index.html.

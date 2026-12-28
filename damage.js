@@ -15,7 +15,7 @@ function scar(j,x,y,radius,angle,direct){
  const h=hulls[j],g=h.ctx
  if(!h.mark){
   g.clearRect(-25,-25,50,50)
-  sprite(g,j,0,-8.6,50)
+  sprite(g,profile(j).hull,0,-8.6,50)
  }
  g.save()
  g.globalCompositeOperation='source-atop'
@@ -68,7 +68,7 @@ function recordDamage(rocket,x,y,id){
 }
 function drawHull(j,hp){
  const h=hulls[j]
- if(!h.mark)return use3D?undefined:sprite(c,j,0,-8.6,50)
+ if(!h.mark)return use3D?undefined:sprite(c,profile(j).hull,0,-8.6,50)
  c.save()
  if(hp<45)c.filter=hp?'brightness(.77) saturate(.72)':'grayscale(1) brightness(.36)'
  if(!use3D)c.drawImage(h.canvas,-25,-25,50,50)
@@ -122,7 +122,7 @@ function drawReactions(){
   }
   if(kill&&!use3D){
    c.translate(-side*55*t,-105*t+166*t*t);c.rotate(t*10)
-   sprite(c,6+hit.kit,0,0,28)
+   gunSprite(c,hit.kit,0,0,28)
   }
   c.restore()
  }

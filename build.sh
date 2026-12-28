@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
-blood build --emit cdylib --target wasm32 --release -o game.wasm
+if [ "${1:-}" != "--reuse-wasm" ]; then
+ blood build --emit cdylib --target wasm32 --release -o game.wasm
+fi
 {
   cat screen.html
   printf '<script>const binary="%s";\n' "$(base64 -w0 game.wasm)"
@@ -11,6 +13,7 @@ blood build --emit cdylib --target wasm32 --release -o game.wasm
     printf "const %s=new Audio('data:audio/mpeg;base64,%s');\n" "$name" "$(base64 -w0 "$name.mp3")"
   done
   printf "const modelBytes='%s';\n" "$(base64 -w0 models.gz)"
-  cat renderer.js effects.js damage.js chassis.js display.js
+  printf "const arsenalBytes='%s';\n" "$(base64 -w0 arsenal.gz)"
+  cat renderer.js effects.js damage.js chassis.js combat.js arsenal.js aiming.js display.js campaign.js
   echo '</script>'
 } > index.html

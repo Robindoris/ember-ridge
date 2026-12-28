@@ -29,7 +29,7 @@ h1{font-size:24px;margin:0}
 @media(min-width:1000px) and (min-height:660px){
  main{height:100dvh;display:grid;grid-template-columns:1fr clamp(192px,15vw,280px);grid-template-rows:auto minmax(0,1fr) auto auto}
  header,footer,section:last-of-type{grid-column:span 2}
- #armory{display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(8,1fr);padding:10px;gap:6px}
+ #armory{display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(12,minmax(36px,1fr));padding:10px;gap:6px}
  #xp{grid-row:auto;padding:6px;color:var(--team)}
  #armory button{width:100%;height:100%;padding:0 6px;text-align:left;font-size:clamp(12px,.84vw,16px)}
  #armory button canvas{width:32%;margin-right:6px}
@@ -44,7 +44,7 @@ h1{font-size:24px;margin:0}
  main{display:grid;height:100dvh;grid-template-rows:auto 1fr auto auto}
  #field canvas{height:100%}
  footer,small,h1,#xp{display:none}
- #armory{grid-template-columns:repeat(8,1fr)}
+ #armory{grid-template-columns:repeat(6,1fr)}
  #armory button{font-size:11px}
  body{font-size:11px}
  section,div{gap:3px}
@@ -64,16 +64,44 @@ dialog div{flex-wrap:wrap;justify-content:space-between}
 #message{font-weight:400;line-height:1.5}
 #clearScores{color:#ff9979}
 @media(max-width:1100px){section:last-of-type{font-size:12px;padding:6px;gap:4px}#fire{padding:8px}}
+#armory{overflow:auto}
+#armory aside{font-size:12px;text-align:center;color:var(--team);grid-row:span 3}
+#armory aside span{display:block;padding:2px}
+#meter,#rankMeter{width:85%;height:6px;accent-color:var(--team)}
+#armory em{display:block;font: bold 11px monospace;margin-top:2px}
+.stock{color:#81ebbc}.low{color:#ffcb56}.empty{color:#ff756c}.lock{color:#c3bacc}
+#armory button:disabled{opacity:.83}
+#rankMeter{accent-color:#ffc568}
+#panel{width:min(650px,95vw);font-size:13px}
+#panel article{border-top:1px solid #444d61;width:100%;padding-top:10px}
+#panel input,#panel select{margin:3px;padding:5px;border-radius:5px;background:#131726;border:1px solid #596375;color:#ffebcf;font:inherit;max-width:125px}
+#panel input[type=color]{vertical-align:middle;padding:2px}
+#panel article p{color:#a7cdd7;margin:5px}
+@media(min-width:1000px) and (min-height:660px){
+ #armory{gap:3px;padding:5px;grid-template-columns:minmax(0,1fr)}
+ #armory aside{grid-row:auto}
+ #armory button canvas{width:24%;height:28px}
+ #armory button{font-size:12px}
+}
+@media(max-width:650px){#armory aside{grid-column:span 2;grid-row:auto}}
+@media(orientation:landscape) and (max-height:659px){
+ #armory aside{grid-column:1/-1;grid-row:auto}
+ #armory aside span{display:inline}
+ #armory aside progress{display:none}
+ #armory button{padding:2px}
+}
 </style>
 <dialog id=panel>
 <div><strong id=title></strong><button id=closeScores>Close</button></div>
-<pre id=rows></pre>
+<p>Ammo <select id=rules><option>Progression</option><option>Limited</option><option>Unlimited</option></select></p>
+<p>Progression resupplies every 100 earned XP. Limited uses pickups only. Unlimited skips ammo costs. Rank locks always apply.</p>
+<div id=rows></div>
 <p id=message role=status></p>
 <div><button id=storeScores>Save scores</button><button id=restoreScores>Restore</button><button id=clearScores>Reset scores</button></div>
 </dialog>
-<main><header><h1>EMBER <b>RIDGE</b></h1><div><button id=view disabled>Loading 2.5D</button><button id=out aria-label="Zoom out">−</button><button id=zoom title="Reset zoom">100%</button><button id=in aria-label="Zoom in">+</button><button id=sound>Sound on</button><select id=mode aria-label="Player count (starts a new map)"><option>Solo vs CPU</option><option selected>2 players</option><option>3 players</option><option>4 players</option><option>5 players</option><option>6 players</option></select><button id=full>⛶ Fullscreen</button><button id=scores>Scores</button><button id=reset>New map</button></div></header>
+<main><header><h1>EMBER <b>RIDGE</b></h1><div><button id=view disabled>Loading 2.5D</button><button id=out aria-label="Zoom out">−</button><button id=zoom title="Reset zoom">100%</button><button id=in aria-label="Zoom in">+</button><button id=sound>Sound on</button><select id=mode aria-label="Player count (starts a new map)"><option>Solo vs CPU</option><option selected>2 players</option><option>3 players</option><option>4 players</option><option>5 players</option><option>6 players</option></select><button id=full>⛶ Fullscreen</button><button id=scores>Crew &amp; scores</button><button id=reset>New map</button></div></header>
 <div id=field><canvas width=2880 height=1560></canvas></div>
-<section id=armory><span id=xp></span></section>
+<section id=armory><aside><span id=xp></span><progress id=rankMeter max=1></progress><span id=supply></span><progress id=meter max=100></progress></aside></section>
 <section><span id=status></span><div id=direction><button id=aimLeft title="Aim left (Q)">← Left</button><button id=aimRight title="Aim right (E)">Right →</button></div><div>ANGLE <button data-a="-1">−</button><output id=angle></output><button data-a="1">+</button></div>
 <div>POWER <button data-p="-1">−</button><output id=power></output><button data-p="1">+</button></div><button id=fire>FIRE ↗</button></section>
-<footer><span>A/D Move · +/− Zoom · Q/E Aim · 1–8 Weapons · ↑ ↓ Elevation &nbsp; ← → Power &nbsp; Space Fire &nbsp; R Restart</span><span>+10 XP per shot · +15 hit · +25 win · −1 XP per 5 HP lost to enemies</span></footer></main>
+<footer><span>A/D Move · +/− Zoom · Q/E Aim · 1–9 Z X C Weapons · ↑ ↓ Elevation &nbsp; ← → Power &nbsp; Space Fire &nbsp; R Restart</span><span>+10 XP per shot · +15 hit · +5 direct · +20 KO · +25 win · −1 XP per 5 HP lost to enemies</span></footer></main>
